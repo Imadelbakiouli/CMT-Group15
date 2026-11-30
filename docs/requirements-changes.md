@@ -1,4 +1,4 @@
-# Requirements: what changed while building (status 24 Nov 2026)
+# Requirements: what changed while building (status 30 Nov 2026)
 
 Task 3 asks us to update the requirements when needed and to keep the original so the differences can be traced.
 The original document (Task 2) is kept unchanged in `docs/requirements/Task2_group_15_original.docx`.
@@ -58,7 +58,7 @@ Status: **Done** (as written) · **Detail** (done, we had to choose something th
 | NFR-05 | Done | The orchestrator forwards requests to the CMT service and AI agent; the components run as separate containers (checked in Docker: only the interface is reachable from outside, ports 5001-5003 are not) | #7, #19 |
 | NFR-06 | Partly | Access, export and deletion exist (FR-18). Retention periods and a privacy statement are not written | #8 |
 | NFR-07 | Partly | Daily encrypted backup of database and PDFs (kept 14 days) with verify/restore script. **Tried in Docker with PostgreSQL (24 Nov 2026):** backup files are encrypted, `verify` notices a wrong passphrase, restoring the database removed data added after the backup, restored PDFs have the same checksum, the system works after the restore. The backup container runs every 24 hours, only the first run was seen | #13, #19 |
-| NFR-08 | Not yet | Needs a language model and a user test | - |
+| NFR-08 | Not yet | Needs a user test with the Gemini planner | - |
 | NFR-09 | Not yet | User test (T19) | - |
 | NFR-10 | Not yet | 50 test instructions exist (`tests/ai_instructions.py`), the rule-based planner gets 100% but the same people wrote patterns and instructions. For Gemini: `python scripts/measure_ai.py` with a key measures accuracy and time; better still with instructions written by someone else | #18, gemini |
 
@@ -73,14 +73,14 @@ Status: **Done** (as written) · **Detail** (done, we had to choose something th
 | SEC-05 | Detail | Reviewers never see authors. PDF metadata and comments/annotations are removed at upload and again at download. Authors see reviews only after release, without any reviewer information. **Not possible:** names written inside the text of the paper itself | #5, #6, #12 |
 | SEC-06 | Done | Deadlines for submitting, editing and reviewing are checked on the server; refused tries are logged and store nothing | #5, #10 |
 | SEC-07 | Done | Every assistant action is a normal API call with the user's own token, so the backend applies the same checks. The assistant has no rights of its own. Actions are marked "[via AI assistant]" in the audit log | #7, #18 |
-| SEC-08 | Detail | The planner only sees the user's own sentence; what the system answers (titles, abstracts, reviews) is only shown and never goes back into the planner. One message leads to at most one action. Tested with instructions hidden in a title, abstract and review. Must be checked again when a language model is added | #18 |
+| SEC-08 | Detail | The planner only sees the user's own sentence; what the system answers (titles, abstracts, reviews) is only shown and never goes back into the planner. One message leads to at most one action. Tested with instructions hidden in a title, abstract and review. The same holds for the Gemini planner (tests in `tests/test_ai_gemini.py`) | #18 |
 | SEC-09 | Detail | Safe database queries (SQLAlchemy), strict checks on input, only JSON or file uploads are accepted, security headers, errors without details. Output escaping: text is stored as typed and sent as JSON, whoever shows it on a web page must insert it as text, never as HTML | #3, #6 |
 | SEC-10 | Done | Content must start with `%PDF-` (name and Content-Type are not trusted), at most 20 MB, not encrypted, 1-100 pages, rewritten as a new PDF without annotations, page actions and metadata, stored under a random name, readable only by the service | #6 |
 | SEC-11 | Partly | Backups are encrypted (AES-256). Optional HTTPS proxy (TLS 1.2+, HSTS). **Tried in Docker (24 Nov 2026):** https works with a self-signed certificate, http redirects, HSTS and a Secure/SameSite=Strict cookie are set, cross-site and `Origin: null` requests get 403, TLS 1.2/1.3 only. **Not done:** traffic between the containers is plain http; PDFs and the database are not encrypted on disk | #13 |
 | SEC-12 | Detail | 5 wrong passwords in a row lock the account for 15 minutes (also when guessed through profile routes). CSRF: signed double-submit token plus a check of the Origin header on the interface, SameSite=Strict cookie. Known limit: the CSRF token is not tied to one user | #3, #6, #9 |
 | SEC-13 | Partly | Logged: register, login, failed logins, locks, profile changes, exports, deletion, conference changes, invitations, assignments, submissions, edits, withdrawals, review downloads and changes, decisions, releases, failed mails and every denied action. **Not yet:** a way to read the log in the system | all |
 
-## Choices to confirm with the whole team
+## Choices we made where the requirements left room
 1. Anyone may create a conference (UR-03).
 2. Co-authors and invited reviewers need an account first (FR-04, FR-13).
 3. Deleting an account anonymises it at once (FR-18).
