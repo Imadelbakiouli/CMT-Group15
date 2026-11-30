@@ -1,0 +1,59 @@
+# Starts every server in its own container: docker compose up --build
+services:
+  interface:
+    build: ./interface
+    ports: ["127.0.0.1:${INTERFACE_PORT:-5000}:5000"]   # only this computer. Port 5000 is busy on some Macs (AirPlay): set INTERFACE_PORT in .env
+    environment:
+      ORCHESTRATOR_URL: http://orchestrator:5001
+      CSRF_SECRET: ${CSRF_SECRET:-}              # T05: long random string, see .env.example
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}      # T05: false only for a demo over plain http
+    depends_on: [orchestrator]
+
+  orchestrator:
+    build: ./orchestrator
+    environment:
+      PORT: 5001
+      CMT_SERVICE_URL: http://cmt_service:5002
+      AI_AGENT_URL: http://ai_agent:5003
+    depends_on: [cmt_service, ai_agent]
+
+  cmt_service:
+    build: ./cmt_service
+    environment:
+      PORT: 5002
+      DATABASE_URL: postgresql+psycopg2://cmt:${DB_PASSWORD:?Copy .env.example to .env first}@db:5432/cmt
+      UPLOAD_DIR: /data/uploads                  # T08: papers are stored here, outside the code folder
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy               # start only when PostgreSQL accepts connections
+    restart: on-failure
+
+  ai_agent:
+    build: ./ai_agent
+    environment:
+      PORT: 5003
+      CMT_SERVICE_URL: http://cmt_service:5002   # T13: the assistant calls the CMT service with the user's own token
+      AI_PLANNER: ${AI_PLANNER:-rules}           # T13: "rules" (no model) or "gemini" (needs GEMINI_API_KEY)
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}        # from .env, never in the repository
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+    depends_on: [cmt_service]
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: cmt
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+      POSTGRES_DB: cmt
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cmt -d cmt"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db_data:
+  uploads:
