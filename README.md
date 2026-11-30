@@ -8,7 +8,6 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or D
 ```bash
 git clone https://github.com/Imadelbakiouli/CMT-Group15.git
 cd CMT-Group15
-git checkout develop
 cp .env.example .env        # on Windows PowerShell: copy .env.example .env
 docker compose up --build
 ```
@@ -34,7 +33,7 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-Needs Python 3.11 or newer. About 360 tests, 15 seconds. `python scripts/make_test_report.py` writes `docs/test-report.md`.
+Needs Python 3.11 or newer. About 390 tests, 20 seconds. `python scripts/make_test_report.py` writes `docs/test-report.md`.
 
 More: `docs/requirements-changes.md` (what differs from Task 2), `docs/test-report.md`, `docs/load-test.md`, `docs/ai-assistant.md`.
 
